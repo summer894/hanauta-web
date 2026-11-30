@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getToken, removeToken, getThread, BASE_URL } from './api'
+import { getToken, removeToken, getThread, BASE_URL, getNotifications } from './api'
 import LoginPage from './pages/LoginPage'
 import HomePage from './pages/HomePage'
 import RecordPage from './pages/RecordPage'
@@ -143,6 +143,14 @@ export default function App() {
     const [themeTitle, setThemeTitle] = useState('')
     const [showNotif, setShowNotif] = useState(false)
   const [needLogin, setNeedLogin] = useState(false)
+  const [unread, setUnread] = useState(0)
+
+  const refreshUnread = async () => {
+    if (!getToken()) { setUnread(0); return }
+    try { const r = await getNotifications(); setUnread(r.unread) } catch {}
+  }
+
+  useEffect(() => { if (user) refreshUnread() }, [user, page])
 
   const guestView = !user && !needLogin
       async function openById(id) {
@@ -347,15 +355,20 @@ export default function App() {
                 )}
                 </span>
               {user &&(
-                <button onClick={() => setShowNotif(true)}
+                <button
+                  onClick={() => setShowNotif(true)}
                   className="relative flex h-9 w-9 items-center justify-center rounded-full"
                   style={{ background: 'rgba(255,255,255,0.7)' }}
                 >
                   <BellIcon />
-                  <span
-                    className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full"
-                    style={{ background: '#ff6fa8' }}
-                  />
+                  {unread > 0 && (
+                    <span
+                      className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-black text-white"
+                      style={{ background: '#ff6fa8' }}
+                    >
+                      {unread > 9 ? '9+' : unread}
+                    </span>
+                  )}
                 </button>
               )}
 

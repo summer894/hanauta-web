@@ -151,3 +151,19 @@ export async function analyzeAudio(instrument, audioBlob) {
 export async function renderNotes(instrument, notes) {
   return request('POST', '/api/threads/render', { instrument, notes })
 }
+
+export async function getNotifications() {
+  return request('GET', '/api/notifications')
+}
+
+export async function markNotificationsRead() {
+  return request('POST', '/api/notifications/read')
+}
+
+export async function getNotifSettings() {
+  return request('GET', '/api/notifications/settings')
+}
+
+export async function saveNotifSettings(settings) {
+  return request('PUT', '/api/notifications/settings', settings)
+}
