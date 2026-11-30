@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { login, register, saveToken } from '../api'
 import LineIcon from '../components/LineIcon'
 import EmptyState from '../components/EmptyState'
@@ -31,6 +31,14 @@ export default function LoginPage({ onLogin, onBack = null, notice = '' }) {
   const [password, setPassword] = useState('')
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
+
+  const [slow, setSlow] = useState(false)
+
+  useEffect(() => {
+    if (!loading) { setSlow(false); return }
+    const t = setTimeout(() => setSlow(true), 4000)
+    return () => clearTimeout(t)
+  }, [loading])
 
   async function handleSubmit() {
     setError('')
@@ -235,7 +243,9 @@ export default function LoginPage({ onLogin, onBack = null, notice = '' }) {
                   ...NUNITO,
                 }}
               >
-                {loading ? '通信中...' : mode === 'login' ? 'ログイン' : 'アカウントを作成'}
+                {loading
+                  ? (slow ? 'サーバーを起こしています…（1分ほど）' : '通信中...')
+                  : mode === 'login' ? 'ログイン' : 'アカウントを作成'}
               </button>
             </div>
           </div>
@@ -255,7 +265,7 @@ export default function LoginPage({ onLogin, onBack = null, notice = '' }) {
                 className="mt-3 block w-full text-sm font-bold"
                 style={{ color: SUB, ...NUNITO }}
               >
-                ← 投稿に戻る
+                ← ログインせずに見る
               </button>
             )}
           </div>

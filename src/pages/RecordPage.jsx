@@ -169,10 +169,10 @@ export default function RecordPage({ remixParts, onClearRemix, threadId, onDone,
     setPreviewing(true)
     setPreviewError('')
     setPreviewUrl(null)
-    setReadyUrl(r.url)
     try {
       const r = await previewConvert(selectedInst.name, audioBlob)
       setPreviewUrl(r.url.startsWith('http') ? r.url : `${BASE_URL}${r.url}`)
+      setReadyUrl(r.url)
     } catch (e) {
       setPreviewError(e.message || '変換に失敗しました')
     } finally {

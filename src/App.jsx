@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getToken, removeToken, getThread } from './api'
+import { getToken, removeToken, getThread, BASE_URL } from './api'
 import LoginPage from './pages/LoginPage'
 import HomePage from './pages/HomePage'
 import RecordPage from './pages/RecordPage'
@@ -144,7 +144,7 @@ export default function App() {
     const [showNotif, setShowNotif] = useState(false)
   const [needLogin, setNeedLogin] = useState(false)
 
-  const guestView = !user && !!getThreadIdFromUrl() && !needLogin
+  const guestView = !user && !needLogin
       async function openById(id) {
     try {
       const d = await getThread(id)
@@ -173,15 +173,17 @@ export default function App() {
   }, [user])
   const [searchWord, setSearchWord] = useState('')
 
-  useEffect(() => { if (user) loadAvatars() }, [user])
+  // 無料サーバーは停止していることがあるので、開いた瞬間に起こしておく
+  useEffect(() => { fetch(`${BASE_URL}/api/health`).catch(() => {}) }, [])
+
+  useEffect(() => { loadAvatars() }, [user])
 
   // ログインしていなくて、リンクで開いた投稿を見る場合は、ログイン画面を出さない
   if (!user && !guestView) {
-    const hasLink = !!getThreadIdFromUrl()
     return (
       <LoginPage
-        notice={needLogin ? '続けるには、ログインまたは登録をしてください' : ''}
-        onBack={hasLink ? () => setNeedLogin(false) : null}
+        notice="続けるには、ログインまたは登録をしてください"
+        onBack={() => setNeedLogin(false)}
         onLogin={(u) => {
           setUser(u)
           setNeedLogin(false)
@@ -234,7 +236,11 @@ export default function App() {
     switch (page) {
       case 'ホーム':
         return <HomePage
-            onNavigate={(p, theme) => { if (theme) setThemeTitle(theme); setPage(p) }}
+            onNavigate={(p, theme) => {
+              if (!user && p === '録音') { requireLogin(); return }
+              if (theme) setThemeTitle(theme)
+              setPage(p)
+            }}
             onOpenThread={openThread}
             onTag={(t) => { setSearchWord('#' + t); setPage('探す') }}
           />
@@ -340,8 +346,8 @@ export default function App() {
                   </button>
                 )}
                 </span>
-                <button
-                                    onClick={() => setShowNotif(true)}
+              {user &&(
+                <button onClick={() => setShowNotif(true)}
                   className="relative flex h-9 w-9 items-center justify-center rounded-full"
                   style={{ background: 'rgba(255,255,255,0.7)' }}
                 >
@@ -351,12 +357,29 @@ export default function App() {
                     style={{ background: '#ff6fa8' }}
                   />
                 </button>
+              )}
+
               </div>
             </div>
           </header>
         )}
 
         {showNotif && <NotificationPanel onClose={() => setShowNotif(false)} />}
+        {!user && page !== 'スレッド' && (
+          <div
+            className="mx-4 mt-3 flex items-center justify-between rounded-2xl px-4 py-2 text-xs font-bold"
+            style={{ background: 'rgba(255,255,255,0.85)', color: '#4a78d4' }}
+          >
+            <span>ログインなしで見られます</span>
+            <button
+              onClick={() => setNeedLogin(true)}
+              className="rounded-full px-3 py-1 text-white"
+              style={{ background: ACCENT }}
+            >
+              ログイン / 登録
+            </button>
+          </div>
+        )}
         <main key={page} className="page-in">{renderPage()}</main>
 
         {/* 浮いているナビバー */}
@@ -384,7 +407,12 @@ export default function App() {
                 return (
                   <button
                     key={item.name}
-                    onClick={() => {setUrlThread(null); setJoinThreadId(null); if (item.name === '探す') setSearchWord(''); setPage(item.name) }}
+                    onClick={() => {
+                      if (!user && !['ホーム', '探す'].includes(item.name)) { requireLogin(); return }
+                      setUrlThread(null)
+                      setJoinThreadId(null)
+                      setPage(item.name)
+                    }}
                     className="relative flex flex-col items-center justify-center gap-0.5"
                     style={{ fontFamily: "'Nunito', sans-serif" }}
                   >
