@@ -53,10 +53,10 @@ const MENU = [
   { key: 'mine',   icon: 'note',  label: '自分の投稿',        sub: '作成したセッション' },
   { key: 'joined', icon: 'mic',   label: '参加したセッション', sub: 'パートを投稿したもの' },
   { key: 'likes',  icon: 'heart', label: 'いいねした投稿',     sub: 'お気に入りのパート', soon: true },
-  { key: 'config', icon: 'gear',  label: '設定',              sub: 'アカウント・通知',   soon: true },
+  { key: 'config', icon: 'gear',  label: '設定',              sub: 'アカウント・通知',},
 ]
 
-export default function AccountPage({ user, onLogout, onOpenThread }) {
+export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettings }) {
   const [threads, setThreads] = useState([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed]   = useState(false)
@@ -169,7 +169,11 @@ export default function AccountPage({ user, onLogout, onOpenThread }) {
           return (
             <div key={item.key} className="mb-2.5">
               <button
-                onClick={() => !item.soon && setOpen(isOpen ? null : item.key)}
+                onClick={() => {
+                  if (item.soon) return
+                  if (item.key === 'config') { onOpenSettings && onOpenSettings(); return }
+                  setOpen(isOpen ? null : item.key)
+                }}
                 className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:-translate-y-0.5"
                 style={{ ...GLASS, borderRadius: 18, cursor: item.soon ? 'default' : 'pointer' }}
               >
@@ -189,7 +193,7 @@ export default function AccountPage({ user, onLogout, onOpenThread }) {
                     準備中
                   </span>
                 ) : (
-                  <span style={{ color: '#b8c1dc' }}>{isOpen ? '⌃' : '⌄'}</span>
+                  <span style={{ color: '#b8c1dc' }}>{item.key === 'config' ? '›' : isOpen ? '⌃' : '⌄'}</span>
                 )}
               </button>
 

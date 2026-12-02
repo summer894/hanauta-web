@@ -104,7 +104,14 @@ export default function RecordPage({ remixParts, onClearRemix, threadId, onDone,
   const [seconds, setSeconds]           = useState(0)
   const [audioURL, setAudioURL]         = useState(null)
   const [audioBlob, setAudioBlob]       = useState(null)
-  const [selectedInst, setSelectedInst] = useState(null)
+  const [selectedInst, setSelectedInst] = useState(() => {
+    try {
+      const id = localStorage.getItem('defaultInstrument')
+      return INSTRUMENTS.find((i) => i.id === id) || null
+    } catch {
+      return null
+    }
+  })
   const [title, setTitle]               = useState(initialTitle)
   const [description, setDescription]   = useState('')
   const [isPosting, setIsPosting]       = useState(false)

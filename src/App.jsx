@@ -10,6 +10,7 @@ import AccountPage from './pages/AccountPage'
 import NotificationPanel from './components/NotificationPanel'
 import './App.css'
 import { loadAvatars } from './components/UserAvatar'
+import SettingsPage from './pages/SettingsPage'
 
 const SKY = 'linear-gradient(180deg, #9ec9ff 0%, #bcc0ff 38%, #f2c4e8 72%, #ffe1d4 100%)'
 const ACCENT = 'linear-gradient(135deg, #7fb2ff, #a58bff)'
@@ -92,13 +93,17 @@ function NavIcon({ name, color }) {
           <path d="M6 3h12v18l-6-4-6 4z" />
         </svg>
       )
-    case 'アカウント':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-        </svg>
-      )
+      case 'アカウント':
+        return user ? (
+          <AccountPage
+            user={user}
+            onLogout={handleLogout}
+            onOpenThread={openThread}
+            onOpenSettings={() => setPage('設定')}
+          />
+        ) : null
+      case '設定':
+        return user ? <SettingsPage user={user} onBack={() => setPage('アカウント')} /> : null
     default:
       return null
   }
@@ -413,7 +418,7 @@ export default function App() {
           >
             <div className="grid grid-cols-5 items-end">
               {NAV.map((item) => {
-                const isActive = page === item.name
+                const isActive = page === item.name || (item.name === 'アカウント' && page === '設定')
                 const hasBadge = item.name === '保存済み' && savedParts.length > 0
                 const color = isActive ? '#5b8def' : '#9aa5c4'
                 const isRec = item.name === '録音'
