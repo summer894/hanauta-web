@@ -83,7 +83,7 @@ const Cell = ({ user, i }) => (
     )
 }
 
-export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, initialTab = 'パート', guest = false, onNeedLogin = () => true }) {
+export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, initialTab = 'パート', guest = false, onNeedLogin = () => true, focus = null }) {
     const [thread, setThread] = useState(null)
     const [parts, setParts] = useState([])
     const [comments, setComments] = useState([])
@@ -118,6 +118,24 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
     }, [post.id])
 
     useEffect(() => () => { mixRef.current.forEach((a) => a.pause()) }, [])
+
+    const [flash, setFlash] = useState(null)
+    const focusDone = useRef(false)
+
+    // 通知から来たとき、対象のコメント（パート）までスクロールして、光らせる
+    useEffect(() => {
+        if (loading || !focus || focusDone.current) return
+        const key = `${focus.kind}-${focus.id}`
+        const t = setTimeout(() => {
+            const el = document.getElementById(key)
+            if (!el) return
+            focusDone.current = true
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            setFlash(key)
+            setTimeout(() => setFlash(null), 2500)
+        }, 200)
+        return () => clearTimeout(t)
+    }, [loading, focus])
 
   async function handleLike(partId) {
     if (guest) { onNeedLogin(); return }
@@ -425,13 +443,17 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
                             return (
                                 <div
                                     key={item.id}
+                                    id={`part-${item.id}`}
                                     style={{
                                         background: 'rgba(255,255,255,0.8)',
                                         backdropFilter: 'blur(12px)',
                                         WebkitBackdropFilter: 'blur(12px)',
                                         border: '1px solid rgba(255,255,255,0.85)',
                                         borderRadius: '18px',
-                                        boxShadow: '0 4px 16px rgba(90,110,200,0.1)',
+                                        transition: 'box-shadow 0.4s',
+                                        boxShadow: flash === `part-${item.id}`
+                                            ? '0 0 0 3px rgba(127,178,255,0.9)'
+                                            : '0 4px 16px rgba(90,110,200,0.1)',
                                     }}
                                 >
                                     <div className="flex items-center gap-3 p-3">
@@ -617,7 +639,13 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
                                 comments.map((c, i) => (
                                     <div
                                         key={c.id}
+                                        id={`comment-${c.id}`}
                                         className="flex gap-3"
+                                        style={{
+                                            borderRadius: 16,
+                                            transition: 'box-shadow 0.4s',
+                                            boxShadow: flash === `comment-${c.id}` ? '0 0 0 3px rgba(127,178,255,0.9)' : 'none',
+                                        }}
                                     >
                                         <UserAvatar name={c.username} index={i} size={36} />
                                         <div

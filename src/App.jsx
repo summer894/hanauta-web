@@ -145,6 +145,7 @@ export default function App() {
     const [showNotif, setShowNotif] = useState(false)
   const [needLogin, setNeedLogin] = useState(false)
   const [unread, setUnread] = useState(0)
+  const [focusTarget, setFocusTarget] = useState(null)
 
   const refreshUnread = async () => {
     if (!getToken()) { setUnread(0); return }
@@ -210,10 +211,11 @@ export default function App() {
     setSavedParts((prev) => prev.filter((p) => p.id !== id))
   }
 
-  function openThread(post, index, tab = 'パート') {
+  function openThread(post, index, tab = 'パート', focus = null) {
     setThread(post)
     setThreadIndex(index)
     setThreadTab(tab)
+    setFocusTarget(focus)
     setUrlThread(post.id)
     setPage('スレッド')
   }
@@ -282,6 +284,7 @@ export default function App() {
             initialTab={threadTab}
             guest={!user}
             onNeedLogin={requireLogin}
+            focus={focusTarget}
           />
         )
       case '保存済み':
@@ -386,7 +389,9 @@ export default function App() {
         {showNotif && (
           <NotificationPanel
             onClose={() => setShowNotif(false)}
-            onOpenThread={(p, tab) => openThread({ ...p, user: '', instrument: 'Guitar', wantedParts: ['参加者募集中'], parts: [] }, 0, tab)}
+            onOpenThread={(p, tab, focus) =>
+              openThread({ ...p, user: '', instrument: 'Guitar', wantedParts: ['参加者募集中'], parts: [] }, 0, tab, focus)
+            }
             onRead={() => setUnread(0)}
           />
         )}

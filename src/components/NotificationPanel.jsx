@@ -98,7 +98,18 @@ export default function NotificationPanel({ onClose, onOpenThread, onRead }) {
           {items.map((n, i) => (
             <button
               key={n.id}
-              onClick={() => { onOpenThread && onOpenThread({ id: n.thread_id, title: n.thread_title }, n.type === 'comment' ? 'コメント' : 'パート'); onClose() }}
+              onClick={() => {
+                const num = Number(String(n.id).split('-')[1])
+                const focus = (n.type === 'comment' || n.type === 'part') && Number.isFinite(num)
+                  ? { kind: n.type, id: num }
+                  : null
+                onOpenThread && onOpenThread(
+                  { id: n.thread_id, title: n.thread_title },
+                  n.type === 'comment' ? 'コメント' : 'パート',
+                  focus
+                )
+                onClose()
+              }}
               className="flex w-full items-start gap-3 rounded-2xl p-3 text-left"
               style={{ background: n.unread ? 'rgba(127,178,255,0.16)' : 'rgba(255,255,255,0.6)' }}
             >
