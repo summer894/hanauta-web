@@ -41,7 +41,6 @@ function Sky() {
             position: 'absolute', top: c.top, left: c.left,
             width: c.w, height: c.h, borderRadius: '50%',
             background: 'white', opacity: c.o, filter: 'blur(24px)',
-            background: 'white', opacity: c.o, filter: 'blur(24px)',
             animation: `${c.anim} ease-in-out infinite`,
           }}
         />
@@ -93,17 +92,14 @@ function NavIcon({ name, color }) {
           <path d="M6 3h12v18l-6-4-6 4z" />
         </svg>
       )
-      case 'アカウント':
-        return user ? (
-          <AccountPage
-            user={user}
-            onLogout={handleLogout}
-            onOpenThread={openThread}
-            onOpenSettings={() => setPage('設定')}
-          />
-        ) : null
-      case '設定':
-        return user ? <SettingsPage user={user} onBack={() => setPage('アカウント')} /> : null
+    case 'アカウント':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+        </svg>
+      )
+
     default:
       return null
   }
@@ -297,7 +293,16 @@ export default function App() {
           />
         )
       case 'アカウント':
-                return <AccountPage user={user} onLogout={handleLogout} onOpenThread={openThread} />
+        return user ? (
+          <AccountPage
+            user={user}
+            onLogout={handleLogout}
+            onOpenThread={openThread}
+            onOpenSettings={() => setPage('設定')}
+          />
+        ) : null
+      case '設定':
+        return user ? <SettingsPage user={user} onBack={() => setPage('アカウント')} /> : null
       default:
         return null
     }
@@ -338,10 +343,7 @@ export default function App() {
                 HumSession
               </h1>
               <div className="flex items-center gap-2">
-                <span
-                  className="rounded-full px-3 py-1 text-xs font-bold text-white"
-                  style={{ background: ACCENT, fontFamily: "'Nunito', sans-serif" }}
-                >
+
                 {user ? (
                   <span
                     className="rounded-full px-3 py-1 text-xs font-bold text-white"
@@ -358,7 +360,6 @@ export default function App() {
                     ログイン
                   </button>
                 )}
-                </span>
               {user &&(
                 <button
                   onClick={() => setShowNotif(true)}
@@ -382,7 +383,13 @@ export default function App() {
           </header>
         )}
 
-        {showNotif && <NotificationPanel onClose={() => setShowNotif(false)} />}
+        {showNotif && (
+          <NotificationPanel
+            onClose={() => setShowNotif(false)}
+            onOpenThread={(p, tab) => openThread({ ...p, user: '', instrument: 'Guitar', wantedParts: ['参加者募集中'], parts: [] }, 0, tab)}
+            onRead={() => setUnread(0)}
+          />
+        )}
         {!user && page !== 'スレッド' && (
           <div
             className="mx-4 mt-3 flex items-center justify-between rounded-2xl px-4 py-2 text-xs font-bold"
