@@ -6,6 +6,7 @@ import { SkeletonList } from '../components/Skeleton'
 import LineIcon from '../components/LineIcon'
 import EmptyState from '../components/EmptyState'
 import AudioPlayer from '../components/AudioPlayer'
+import WelcomeGuide from '../components/WelcomeGuide'
 
 const NAVY = '#27407f'
 const ACCENT = 'linear-gradient(135deg, #7fb2ff, #a58bff)'
@@ -27,7 +28,7 @@ const SAMPLE = [
   { id: -3, sample: true, user: 'ren', instrument: 'Drums', title: '誰かベースを重ねてくれませんか？', genre: 'Rock', likes: 31, time: '1時間前', createdAt: ago(60), wantedParts: ['ベース'], partCount: 3, parts: [], extraUsers: ['haru', 'mio', 'yui'] },
 ]
 
-export default function HomePage({ onNavigate, onOpenThread, onTag }) {
+export default function HomePage({ onNavigate, onOpenThread, onTag, guest = false, onLogin = () => {}}) {
   const [tab, setTab]         = useState('おすすめ')
   const [threads, setThreads] = useState([])
   const [loading, setLoading] = useState(true)
@@ -134,6 +135,7 @@ export default function HomePage({ onNavigate, onOpenThread, onTag }) {
           セッションを始める
         </button>
       </section>
+      {guest && <WelcomeGuide onLogin={onLogin} />}
       <DailyTheme onPost={(theme) => onNavigate('録音', theme)} />
       {/* フィード */}
       <div className="px-4 pt-6">

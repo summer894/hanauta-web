@@ -254,6 +254,8 @@ export default function App() {
             }}
             onOpenThread={openThread}
             onTag={(t) => { setSearchWord('#' + t); setPage('探す') }}
+            guest={!user}
+            onLogin={() => setNeedLogin(true)}
           />
       case '探す':
         return <SearchPage key={searchWord} onOpenThread={openThread} initialKeyword={searchWord} />
