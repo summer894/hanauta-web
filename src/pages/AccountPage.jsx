@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react'
 import UserAvatar, { SAMPLES, setAvatar, fileToAvatar } from '../components/UserAvatar'
 import PostCard from '../components/PostCard'
-import { getThreads } from '../api'
+import FollowList from '../components/FollowList'
+import { getThreads, getFollowInfo } from '../api'
 import LineIcon from '../components/LineIcon'
-import EmptyState from '../components/EmptyState'
-import AudioPlayer from '../components/AudioPlayer'
-import PianoRollDemo from '../components/PianoRollDemo'
 
 const NAVY   = '#27407f'
 const SUB    = '#6b7fb8'
@@ -53,7 +51,7 @@ const MENU = [
   { key: 'mine',   icon: 'note',  label: '自分の投稿',        sub: '作成したセッション' },
   { key: 'joined', icon: 'mic',   label: '参加したセッション', sub: 'パートを投稿したもの' },
   { key: 'likes',  icon: 'heart', label: 'いいねした投稿',     sub: 'お気に入りのパート', soon: true },
-  { key: 'config', icon: 'gear',  label: '設定',              sub: 'アカウント・通知',},
+  { key: 'config', icon: 'gear',  label: '設定',              sub: 'アカウント・通知' },
 ]
 
 export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettings }) {
@@ -62,6 +60,8 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
   const [failed, setFailed]   = useState(false)
   const [open, setOpen]       = useState(null)
   const [picking, setPicking] = useState(false)
+  const [fi, setFi]           = useState({ followers: 0, following: 0 })
+  const [followView, setFollowView] = useState(null) // null / 'followers' / 'following'
 
   async function choose(v) {
     try { await setAvatar(user.name, v); setPicking(false) }
@@ -89,6 +89,29 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
     fetchThreads()
   }, [])
 
+  // フォローの人数
+  useEffect(() => {
+    if (user.id == null) return
+    getFollowInfo(user.id).then(setFi).catch(() => {})
+  }, [user.id, followView])
+
+  function handleMenu(item) {
+    if (item.soon) return
+    if (item.key === 'config') { onOpenSettings && onOpenSettings(); return }
+    setOpen(open === item.key ? null : item.key)
+  }
+
+  // フォロー一覧を開いているときは、一覧だけ出す（hooksより後ろに置く）
+  if (followView) {
+    return (
+      <FollowList
+        userId={user.id}
+        kind={followView}
+        onBack={() => setFollowView(null)}
+      />
+    )
+  }
+
   const mine = threads.filter((t) => user.id != null && t.user_id === user.id)
   const joined = threads.filter(
     (t) =>
@@ -97,10 +120,15 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
   )
   const lists = { mine, joined }
 
+  const stats = [
+    { label: '投稿',       value: loading ? '…' : mine.length },
+    { label: '参加',       value: loading ? '…' : joined.length },
+    { label: 'フォロー中', value: fi.following, go: 'following' },
+    { label: 'フォロワー', value: fi.followers, go: 'followers' },
+  ]
+
   return (
     <div className="px-4 pb-32 pt-6">
-      <PianoRollDemo />
-
       {/* プロフィール */}
       <div className="mb-5 text-center">
         <button onClick={() => setPicking(!picking)} className="relative mx-auto block">
@@ -109,8 +137,8 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
           </div>
           <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full text-xs"
             style={{ background: 'white', boxShadow: '0 2px 8px rgba(90,110,200,0.3)' }}>
-              <LineIcon name="pencil" size={14} color="#5b8def" />
-            </span>
+            <LineIcon name="pencil" size={14} color="#5b8def" />
+          </span>
         </button>
 
         {picking && (
@@ -141,23 +169,22 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
       </div>
 
       {/* 統計 */}
-      <div className="mb-4 grid grid-cols-3 p-4 text-center" style={{ ...GLASS, borderRadius: 22 }}>
-        {[
-          { label: '投稿',   value: loading ? '…' : mine.length },
-          { label: '参加',   value: loading ? '…' : joined.length },
-          { label: 'いいね', value: '—' },
-        ].map((s) => (
-          <div key={s.label}>
-            <p className="text-2xl font-black" style={{ color: '#5b8def', ...NUNITO }}>{s.value}</p>
-            <p className="text-xs font-semibold" style={{ color: '#8c98bd' }}>{s.label}</p>
-          </div>
-        ))}
+      <div className="mb-4 grid grid-cols-4 p-4 text-center" style={{ ...GLASS, borderRadius: 22 }}>
+        {stats.map((s) => {
+          const Tag = s.go ? 'button' : 'div'
+          return (
+            <Tag key={s.label} onClick={s.go ? () => setFollowView(s.go) : undefined}>
+              <p className="text-2xl font-black" style={{ color: '#5b8def', ...NUNITO }}>{s.value}</p>
+              <p className="text-[11px] font-semibold" style={{ color: '#8c98bd' }}>{s.label}</p>
+            </Tag>
+          )
+        })}
       </div>
 
       {failed && (
         <div className="mb-4 rounded-xl px-4 py-2 text-xs font-semibold"
           style={{ background: 'rgba(255,240,220,0.9)', color: '#d9822b' }}>
-        <LineIcon name="alert" size={14} color="#e0457f" /> サーバーに接続できないため、数字を取得できません
+          <LineIcon name="alert" size={14} color="#e0457f" /> サーバーに接続できないため、数字を取得できません
         </div>
       )}
 
@@ -169,11 +196,7 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
           return (
             <div key={item.key} className="mb-2.5">
               <button
-                onClick={() => {
-                  if (item.soon) return
-                  if (item.key === 'config') { onOpenSettings && onOpenSettings(); return }
-                  setOpen(isOpen ? null : item.key)
-                }}
+                onClick={() => handleMenu(item)}
                 className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:-translate-y-0.5"
                 style={{ ...GLASS, borderRadius: 18, cursor: item.soon ? 'default' : 'pointer' }}
               >
@@ -192,8 +215,10 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
                     style={{ background: '#fff0dc', color: '#d9822b' }}>
                     準備中
                   </span>
+                ) : item.key === 'config' ? (
+                  <span style={{ color: '#b8c1dc' }}>›</span>
                 ) : (
-                  <span style={{ color: '#b8c1dc' }}>{item.key === 'config' ? '›' : isOpen ? '⌃' : '⌄'}</span>
+                  <span style={{ color: '#b8c1dc' }}>{isOpen ? '⌃' : '⌄'}</span>
                 )}
               </button>
 

@@ -6,6 +6,7 @@ import LineIcon from '../components/LineIcon'
 import EmptyState from '../components/EmptyState'
 import AudioPlayer from '../components/AudioPlayer'
 import { shareThread } from '../share'
+import FollowButton from '../components/FollowButton'
 
 const AVATAR_COLORS = [
     '#f9a8d4', '#93c5fd', '#86efac', '#fcd34d',
@@ -83,7 +84,7 @@ const Cell = ({ user, i }) => (
     )
 }
 
-export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, initialTab = 'パート', guest = false, onNeedLogin = () => true, focus = null }) {
+export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, initialTab = 'パート', guest = false, onNeedLogin = () => true, focus = null, me = null}) {
     const [thread, setThread] = useState(null)
     const [parts, setParts] = useState([])
     const [comments, setComments] = useState([])
@@ -342,6 +343,16 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
                             <p className="text-xs text-zinc-400 mb-1">
                                 {post.instrument} · {timeAgo(thread?.created_at || new Date())}
                             </p>
+                            {thread?.user_id != null && (
+                                <div className="mb-1.5">
+                                    <FollowButton
+                                        userId={thread.user_id}
+                                        me={me}
+                                        onNeedLogin={onNeedLogin}
+                                        compact
+                                    />
+                                </div>
+                            )}
                             {/* 元音源を聴くラベル */}
                             <div className="flex items-center gap-1.5">
                                 <span

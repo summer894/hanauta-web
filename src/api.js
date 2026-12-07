@@ -156,6 +156,12 @@ export async function getNotifications() {
   return request('GET', '/api/notifications')
 }
 
+export const followUser    = (id) => request('POST',   `/api/users/${id}/follow`)
+export const unfollowUser  = (id) => request('DELETE', `/api/users/${id}/follow`)
+export const getFollowInfo = (id) => request('GET',    `/api/users/${id}/follow-info`)
+export const getFollowers  = (id) => request('GET',    `/api/users/${id}/followers`)
+export const getFollowing  = (id) => request('GET',    `/api/users/${id}/following`)
+
 export async function markNotificationsRead() {
   return request('POST', '/api/notifications/read')
 }

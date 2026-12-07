@@ -287,6 +287,7 @@ export default function App() {
             guest={!user}
             onNeedLogin={requireLogin}
             focus={focusTarget}
+            me={user}
           />
         )
       case '保存済み':
