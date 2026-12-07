@@ -5,6 +5,8 @@ import { getThreads } from '../api'
 import LineIcon from '../components/LineIcon'
 import AudioPlayer from '../components/AudioPlayer'
 import EmptyState from '../components/EmptyState'
+import QuickTags, { matchesInstrument } from '../components/QuickTags'
+import { getTodayTheme } from '../components/DailyTheme'
 
 const NAVY   = '#27407f'
 const SUB    = '#6b7fb8'
@@ -59,6 +61,8 @@ export default function SearchPage({ onOpenThread, initialKeyword = '' }) {
   const [threads, setThreads]         = useState([])
   const [loading, setLoading]         = useState(true)
   const [usingSample, setUsingSample] = useState(false)
+  const [instFilter, setInstFilter] = useState('')
+  const todayTheme = getTodayTheme()
 
   useEffect(() => {
     async function fetchThreads() {
@@ -68,8 +72,10 @@ export default function SearchPage({ onOpenThread, initialKeyword = '' }) {
         setThreads(
           data.threads.map((t) => ({
             id:          t.id,
+            tags: t.tags || [],
             user:        t.username,
             instrument:  t.instrument || 'Guitar',
+            instrumentRaw: t.instrument || '',
             title:       t.title,
             genre:       t.genre || 'Session',
             likes:       t.like_count || 0,
@@ -77,7 +83,6 @@ export default function SearchPage({ onOpenThread, initialKeyword = '' }) {
             wantedParts: t.wanted_parts ? t.wanted_parts.split(',') : ['参加者募集中'],
             partCount:   t.part_count || 0,
             theme:       t.theme || null,
-            tags:        t.tags || [],
             parts:       [],
             extraUsers:  t.participant_names
               ? t.participant_names.split(',').filter((n) => n !== t.username)
@@ -112,17 +117,19 @@ export default function SearchPage({ onOpenThread, initialKeyword = '' }) {
     .filter(([name]) => name.includes(rawQ))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
-  const results = threads.filter((t) =>
-    !q ||
-    (isTag
-      ? (t.tags || []).some((x) => x.includes(q)) ||
-        (t.theme || '').toLowerCase().includes(q) ||
-        ('今日のお題'.includes(q) && !!t.theme)
-      : t.title.toLowerCase().includes(q) ||
-        t.user.toLowerCase().includes(q) ||
-        (t.genre || '').toLowerCase().includes(q) ||
-        (t.tags || []).some((x) => x.includes(q)))
-  )
+  const results = threads
+    .filter((t) =>
+      !q ||
+      (isTag
+        ? (t.tags || []).some((x) => x.includes(q)) ||
+          (t.theme || '').toLowerCase().includes(q) ||
+          ('今日のお題'.includes(q) && !!t.theme)
+        : t.title.toLowerCase().includes(q) ||
+          t.user.toLowerCase().includes(q) ||
+          (t.genre || '').toLowerCase().includes(q) ||
+          (t.tags || []).some((x) => x.includes(q)))
+    )
+    .filter((t) => !instFilter || matchesInstrument(t.instrumentRaw, instFilter))
 
   return (
     <div className="px-4 pb-32 pt-5">
@@ -176,26 +183,13 @@ export default function SearchPage({ onOpenThread, initialKeyword = '' }) {
       )}
 
       {/* タグ */}
-      <div className="mb-5 flex flex-wrap gap-2">
-        {TAGS.map((tag) => {
-          const active = keyword.toLowerCase() === tag.label.toLowerCase()
-          return (
-            <button
-              key={tag.label}
-              onClick={() => setKeyword(active ? '' : tag.label)}
-              className="rounded-full px-3 py-1.5 text-xs font-bold transition hover:scale-105"
-              style={{
-                background: active ? ACCENT : tag.bg,
-                color: active ? 'white' : tag.color,
-                boxShadow: active ? '0 3px 10px rgba(127,178,255,0.45)' : 'none',
-                ...NUNITO,
-              }}
-            >
-              # {tag.label}
-            </button>
-          )
-        })}
-      </div>
+      <QuickTags
+        threads={threads}
+        todayTheme={todayTheme}
+        onPick={(w) => setKeyword(keyword.toLowerCase() === w.toLowerCase() ? '' : w)}
+        activeInstrument={instFilter}
+        onPickInstrument={setInstFilter}
+      />
 
       {usingSample && (
         <div
