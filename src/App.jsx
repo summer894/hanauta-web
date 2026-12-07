@@ -121,12 +121,19 @@ const setUrlThread = (id) => {
   const url = id ? `${window.location.pathname}?t=${id}` : window.location.pathname
   window.history.replaceState({}, '', url)
 }
+// トークンの中身を、日本語が崩れないように読む
+function decodeJwtPayload(token) {
+  const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+  const bin = atob(b64)
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
+  return JSON.parse(new TextDecoder().decode(bytes))
+}
 export default function App() {
   const [user, setUser] = useState(() => {
     const token = getToken()
     if (!token) return null
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]))
+      const payload = decodeJwtPayload(token)
       return { id: payload.id, name: payload.username, email: '' }
     } catch {
       return null
