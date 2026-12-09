@@ -7,9 +7,9 @@ const ACCENT = 'linear-gradient(135deg, #7fb2ff, #a58bff)'
 const NUNITO = { fontFamily: "'Nunito', sans-serif" }
 
 const STEPS = [
-  { icon: 'note',    title: '聴く',   text: 'みんなの鼻歌と楽器の音を、登録なしで聴けます' },
-  { icon: 'sparkle', title: '登録',   text: '気に入ったら、無料で登録します' },
-  { icon: 'mic',     title: '参加',   text: '鼻歌を録音して、楽器の音にして、重ねよう' },
+  { icon: 'note',    title: '聴く',   text: 'みんなの鼻歌から生まれたセッションを、登録なしで聴けます' },
+  { icon: 'sparkle', title: '登録',   text: '気に入ったら、無料でアカウントを作れます' },
+  { icon: 'mic',     title: '参加',   text: '鼻歌を録音して、好きな楽器の音にして、セッションに重ねよう' },
 ]
 
 export default function WelcomeGuide({ onLogin }) {
