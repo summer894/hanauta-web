@@ -97,6 +97,33 @@ function TipsCard() {
     </div>
   )
 }
+// 待っている間に、経過時間と目安を出す
+function WaitHint({ busy }) {
+  const [sec, setSec] = useState(0)
+
+  useEffect(() => {
+    if (!busy) { setSec(0); return }
+    const id = setInterval(() => setSec((s) => s + 1), 1000)
+    return () => clearInterval(id)
+  }, [busy])
+
+  if (!busy) return null
+
+  const note =
+    sec < 15 ? '30秒〜1分ほどかかることがあります'
+    : sec < 45 ? 'サーバーが眠っていると、最初の1回は時間がかかります'
+    : 'いつもより時間がかかっています。もう少しお待ちください'
+
+  return (
+    <div
+      className="mt-2 rounded-xl px-3 py-2 text-[11px]"
+      style={{ background: 'rgba(255,255,255,0.8)', color: '#4a78d4' }}
+    >
+      <p className="font-black">処理しています… {sec}秒</p>
+      <p className="mt-0.5" style={{ color: '#6b7fb8' }}>{note}</p>
+    </div>
+  )
+}
 
 export default function RecordPage({ remixParts, onClearRemix, threadId, onDone, initialTitle = '', refAudio = null }) {
   const [step, setStep]                 = useState(1)
@@ -573,6 +600,7 @@ const stream = await navigator.mediaDevices.getUserMedia({
               >
                 {previewing ? '変換中...' : previewUrl ? 'もう一度変換して聴く' : '変換して聴いてみる'}
               </button>
+              <WaitHint busy={previewing} />
               {previewUrl && (
                 <AudioPlayer src={previewUrl} />
               )}
@@ -583,6 +611,7 @@ const stream = await navigator.mediaDevices.getUserMedia({
 
                         <div className="mb-4">
               {!editing ? (
+              <div>
                 <button
                   onClick={handleAnalyze}
                   disabled={analyzing}
@@ -591,6 +620,8 @@ const stream = await navigator.mediaDevices.getUserMedia({
                 >
                   {analyzing ? '解析中...' : '音程や長さを編集する'}
                 </button>
+                <WaitHint busy={analyzing} />
+                </div>
               ) : (
                 <div className="rounded-2xl p-3" style={{ background: 'rgba(127,178,255,0.1)', border: '1px solid rgba(127,178,255,0.25)' }}>
                   <p className="mb-2 text-xs font-bold" style={{ color: '#4a78d4' }}>音を編集</p>
@@ -608,6 +639,7 @@ const stream = await navigator.mediaDevices.getUserMedia({
                   >
                     {renderBusy ? '作成中...' : 'この内容で聴いてみる'}
                   </button>
+                  <WaitHint busy={renderBusy} />
                   {dirty && (
                     <p className="mt-2 text-[11px] font-semibold" style={{ color: '#d9822b' }}>
                       編集しました。「この内容で聴いてみる」を押すと、投稿できます
