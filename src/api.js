@@ -173,3 +173,5 @@ export async function getNotifSettings() {
 export async function saveNotifSettings(settings) {
   return request('PUT', '/api/notifications/settings', settings)
 }
+
+export const likeThread = (id) => request('POST', `/api/threads/${id}/like`)

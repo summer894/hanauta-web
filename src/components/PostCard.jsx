@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import UserAvatar from './UserAvatar'
 import LineIcon from './LineIcon'
 import { shareThread } from '../share'
+import { likeThread } from '../api'
 
 const NAVY = '#27407f'
 const NUNITO = { fontFamily: "'Nunito', sans-serif" }
@@ -90,9 +91,41 @@ function ShareIcon() {
   )
 }
 
-export default function PostCard({ post, onOpen, onTag }) {
-  const [liked, setLiked] = useState(false)
+export default function PostCard({ post, onOpen, onTag, onNeedLogin, guest = false }) {
+  const [liked, setLiked] = useState(!!post.liked)
+  const [count, setCount] = useState(post.likes || 0)
+  const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+
+  // 一覧を読み直したとき（投稿を開いて戻ったとき）に、最新の値にそろえる
+  useEffect(() => {
+    setLiked(!!post.liked)
+    setCount(post.likes || 0)
+  }, [post.liked, post.likes])
+
+  async function handleLike(e) {
+    e.stopPropagation()
+    if (busy || post.sample) return
+    // ログインしていない人には、登録の画面を出す
+    if (guest) { if (onNeedLogin) onNeedLogin(); return }
+    const prevLiked = liked
+    const prevCount = count
+    // 先に画面を変えて、すぐ反応しているように見せる
+    setLiked(!liked)
+    setCount(count + (liked ? -1 : 1))
+    setBusy(true)
+    try {
+      const r = await likeThread(post.id)
+      setLiked(r.liked)
+      setCount(r.like_count)
+    } catch (err) {
+      // 失敗したら元に戻す
+      setLiked(prevLiked)
+      setCount(prevCount)
+    } finally {
+      setBusy(false)
+    }
+  }
   const allUsers = [
     post.user,
     ...(post.parts?.map((p) => p.user) || []),
@@ -182,12 +215,12 @@ export default function PostCard({ post, onOpen, onTag }) {
         {/* アクション */}
         <div className="mt-2 flex items-center gap-4" style={{ color: '#7d8bb5' }}>
           <button
-            onClick={(e) => { e.stopPropagation(); setLiked(!liked) }}
+            onClick={handleLike}
             className="flex items-center gap-1 text-xs font-semibold"
             style={{ color: liked ? '#ff6fa8' : undefined }}
           >
             <HeartIcon filled={liked} />
-            {post.likes + (liked ? 1 : 0)}
+            {count}
           </button>
           <span className="flex items-center gap-1 text-xs font-semibold" title="参加パート数">
             <NoteIcon />

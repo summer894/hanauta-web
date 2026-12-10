@@ -53,7 +53,6 @@ export default function HomePage({ onNavigate, onOpenThread, onTag, guest = fals
           instrument:  t.instrument || 'Guitar',
           title:       t.title,
           genre:       t.genre || 'Session',
-          likes:       t.like_count || 0,
           time:        timeAgo(t.created_at),
           wantedParts: t.wanted_parts ? t.wanted_parts.split(',') : ['参加者募集中'],
           audioUrl:    t.audio_url,
@@ -61,6 +60,8 @@ export default function HomePage({ onNavigate, onOpenThread, onTag, guest = fals
           tags:        t.tags || [],
         createdAt:    t.created_at,
           commentCount: Number(t.comment_count) || 0,
+          likes: Number(t.like_count) || 0,
+          liked: !!t.liked,
           parts:       [],
           extraUsers:  t.participant_names
             ? t.participant_names.split(',').filter((name) => name !== t.username)
@@ -243,10 +244,11 @@ export default function HomePage({ onNavigate, onOpenThread, onTag, guest = fals
               <PostCard
                 key={post.id}
                 post={post}
-                                onOpen={(p, tab) =>
+                onOpen={(p, tab) =>
                   p.sample ? alert('これはサンプル表示です') : onOpenThread(p, index, tab)
                 }
-                                onTag={onTag}
+                onTag={onTag}
+                onNeedLogin={onLogin} guest={guest}
               />
             ))
           )
