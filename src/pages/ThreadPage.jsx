@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { getThread, likePart, createComment, BASE_URL } from '../api'
+import { getThread, likePart, likeThread, createComment, BASE_URL } from '../api'
 import UserAvatar from '../components/UserAvatar'
 import { SkeletonList } from '../components/Skeleton'
 import LineIcon from '../components/LineIcon'
@@ -92,6 +92,8 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
     const [error, setError] = useState('')
     const [liked, setLiked] = useState([])
     const [saved, setSaved] = useState([])
+    const [threadLiked, setThreadLiked] = useState(false)
+    const [threadLikeCount, setThreadLikeCount] = useState(0)
   const [tab, setTab]           = useState(initialTab)
     const [comment, setComment] = useState('')
     const [sending, setSending] = useState(false)
@@ -108,7 +110,8 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
                 setThread(data.thread)
                 setParts(data.parts || [])
                 setComments(data.comments || [])
-                setLiked((data.liked_part_ids || []).map(Number))
+                setThreadLiked(!!data.thread_liked)
+                setThreadLikeCount(Number(data.thread_like_count) || 0)
             } catch (e) {
                 setError('スレッドの取得に失敗しました')
             } finally {
@@ -153,6 +156,25 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
       console.error(e)
     }
   }
+
+    async function handleThreadLike() {
+        if (guest) { onNeedLogin(); return }
+        const prevLiked = threadLiked
+        const prevCount = threadLikeCount
+        // 先に画面を変える
+        setThreadLiked(!prevLiked)
+        setThreadLikeCount(prevCount + (prevLiked ? -1 : 1))
+        try {
+            const r = await likeThread(post.id)
+            setThreadLiked(r.liked)
+            setThreadLikeCount(r.like_count)
+        } catch (e) {
+            // 失敗したら元に戻す
+            setThreadLiked(prevLiked)
+            setThreadLikeCount(prevCount)
+            console.error(e)
+        }
+    }
 
     function toggleSave(part) {
         if (guest) { onNeedLogin(); return }
@@ -451,6 +473,8 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
                         {partItems.map((item, i) => {
                             const colors = PART_GRADIENTS[i % PART_GRADIENTS.length]
                             const isSaved = saved.includes(item.id)
+                            const heartOn = item.isOrigin ? threadLiked : liked.includes(item.id)
+                            const heartCount = item.isOrigin ? threadLikeCount : (item.like_count || 0)
                             return (
                                 <div
                                     key={item.id}
@@ -498,19 +522,15 @@ export default function ThreadPage({ post, index, onBack, onJoin, onSavePart, in
                                             {isSaved ? '保存済み' : '+ 保存'}
                                         </button>
 
-                                        {/* いいねは参加パートだけ（元の音源にはAPIがない） */}
-                                        {!item.isOrigin && (
-                                            <button
-                                                onClick={() => handleLike(item.id)}
-                                                className="flex items-center gap-1 text-xs transition"
-                                                style={{ color: liked.includes(item.id) ? '#ff6fa8' : '#9CA3AF' }}
-                                            >
-                                                <span>{liked.includes(item.id) ? '♥' : '♡'}</span>
-                                                <span className="font-semibold">
-                                                          {item.like_count || 0}
-                                                </span>
-                                            </button>
-                                        )}
+                                        {/* いいね：投稿主のパートは「投稿へのいいね」、参加パートは「パートへのいいね」 */}
+                                        <button
+                                            onClick={() => (item.isOrigin ? handleThreadLike() : handleLike(item.id))}
+                                            className="flex items-center gap-1 text-xs transition"
+                                            style={{ color: heartOn ? '#ff6fa8' : '#9CA3AF' }}
+                                        >
+                                            <span>{heartOn ? '♥' : '♡'}</span>
+                                            <span className="font-semibold">{heartCount}</span>
+                                        </button>
                                     </div>
 
                                     {item.audio ? (
