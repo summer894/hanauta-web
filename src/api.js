@@ -177,3 +177,5 @@ export async function saveNotifSettings(settings) {
 export const likeThread = (id) => request('POST', `/api/threads/${id}/like`)
 
 export const getLikedThreads = () => request('GET', '/api/threads/liked')
+
+export const getFollowingThreads = () => request('GET', '/api/threads/following')

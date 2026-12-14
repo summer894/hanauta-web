@@ -1,7 +1,7 @@
 import DailyTheme from '../components/DailyTheme'
 import { useState, useEffect } from 'react'
 import PostCard from '../components/PostCard'
-import { getThreads } from '../api'
+import { getThreads, getFollowingThreads } from '../api'
 import { SkeletonList } from '../components/Skeleton'
 import LineIcon from '../components/LineIcon'
 import EmptyState from '../components/EmptyState'
@@ -28,6 +28,31 @@ const SAMPLE = [
   { id: -3, sample: true, user: 'ren', instrument: 'Drums', title: '誰かベースを重ねてくれませんか？', genre: 'Rock', likes: 31, time: '1時間前', createdAt: ago(60), wantedParts: ['ベース'], partCount: 3, parts: [], extraUsers: ['haru', 'mio', 'yui'] },
 ]
 
+// 一覧APIのデータを、PostCardが使う形に変換
+function formatThread(t) {
+  return {
+    id:           t.id,
+    user:         t.username,
+    instrument:   t.instrument || 'Guitar',
+    title:        t.title,
+    genre:        t.genre || 'Session',
+    time:         timeAgo(t.created_at),
+    wantedParts:  t.wanted_parts ? t.wanted_parts.split(',') : ['参加者募集中'],
+    audioUrl:     t.audio_url,
+    partCount:    Number(t.part_count) || 0,
+    tags:         t.tags || [],
+    createdAt:    t.created_at,
+    commentCount: Number(t.comment_count) || 0,
+    likes:        Number(t.like_count) || 0,
+    liked:        !!t.liked,
+    parts:        [],
+    extraUsers:   t.participant_names
+      ? t.participant_names.split(',').filter((name) => name !== t.username)
+      : [],
+    theme:        t.theme || null,
+  }
+}
+
 export default function HomePage({ onNavigate, onOpenThread, onTag, guest = false, onLogin = () => {}}) {
   const [tab, setTab]         = useState('おすすめ')
   const [threads, setThreads] = useState([])
@@ -36,6 +61,8 @@ export default function HomePage({ onNavigate, onOpenThread, onTag, guest = fals
 
     const [usingSample, setUsingSample] = useState(false)
   const [slow, setSlow] = useState(false)
+  const [followThreads, setFollowThreads] = useState([])
+  const [followLoading, setFollowLoading] = useState(false)
 
   useEffect(() => {
     if (!loading) { setSlow(false); return }
@@ -47,27 +74,7 @@ export default function HomePage({ onNavigate, onOpenThread, onTag, guest = fals
       try {
         setLoading(true)
         const data = await getThreads()
-        const formatted = data.threads.map((t) => ({
-          id:          t.id,
-          user:        t.username,
-          instrument:  t.instrument || 'Guitar',
-          title:       t.title,
-          genre:       t.genre || 'Session',
-          time:        timeAgo(t.created_at),
-          wantedParts: t.wanted_parts ? t.wanted_parts.split(',') : ['参加者募集中'],
-          audioUrl:    t.audio_url,
-          partCount:    Number(t.part_count) || 0,
-          tags:        t.tags || [],
-        createdAt:    t.created_at,
-          commentCount: Number(t.comment_count) || 0,
-          likes: Number(t.like_count) || 0,
-          liked: !!t.liked,
-          parts:       [],
-          extraUsers:  t.participant_names
-            ? t.participant_names.split(',').filter((name) => name !== t.username)
-            : [],
-          theme:        t.theme || null,
-        }))
+        const formatted = data.threads.map(formatThread)
         setThreads(formatted)
       } catch {
                 setThreads(SAMPLE)
@@ -78,6 +85,17 @@ export default function HomePage({ onNavigate, onOpenThread, onTag, guest = fals
     }
     fetchThreads()
   }, [])
+  // 「フォロー中」タブを開いたときに、フォローした人の投稿を読み込む
+  useEffect(() => {
+    if (tab !== 'フォロー中' || guest) return
+    let alive = true
+    setFollowLoading(true)
+    getFollowingThreads()
+      .then((d) => { if (alive) setFollowThreads((d.threads || []).map(formatThread)) })
+      .catch(() => { if (alive) setFollowThreads([]) })
+      .finally(() => { if (alive) setFollowLoading(false) })
+    return () => { alive = false }
+  }, [tab, guest])
   // タブに応じて並べ替え
   const sortedThreads = [...threads].sort((a, b) => {
     if (tab === 'おすすめ') {
@@ -211,33 +229,34 @@ export default function HomePage({ onNavigate, onOpenThread, onTag, guest = fals
         )}
 
                 {!loading && !error && (
-          tab === 'フォロー中' ? (
-            <div
-              className="flex flex-col items-center rounded-3xl py-14 text-center"
-              style={{
-                background: 'rgba(255,255,255,0.7)',
-                border: '1px solid rgba(255,255,255,0.85)',
-              }}
-            >
-              <div
-                className="mb-3 flex h-16 w-16 items-center justify-center rounded-full"
-                style={{ background: '#e3eeff' }}
-              >
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#5b8def"
-                  strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="9" cy="8" r="4" />
-                  <path d="M2 21c0-4 3-6 7-6s7 2 7 6" />
-                  <path d="M19 8v6M16 11h6" />
-                </svg>
-              </div>
-              <p className="font-black" style={{ color: NAVY, ...NUNITO }}>
-                フォロー機能は準備中です
-              </p>
-              <p className="mt-1 px-8 text-xs leading-relaxed" style={{ color: '#6b7fb8' }}>
-                気になる人をフォローして、その人のセッションだけを見られるようになる予定です
-              </p>
-            </div>
-          ) : sortedThreads.length === 0 ? (
+          tab === 'フォロー中' ? (            guest ? (
+              <EmptyState
+                icon="note"
+                title="ログインすると、フォローした人の投稿が見られます"
+                text="気になる人をフォローして、その人のセッションを、ここで見よう"
+                action="ログインする"
+                onAction={onLogin}
+              />
+            ) : followLoading ? (
+              <SkeletonList count={2} />
+            ) : followThreads.length === 0 ? (
+              <EmptyState
+                icon="note"
+                title="まだ表示できる投稿がありません"
+                text="気になる人をフォローすると、その人の投稿が、ここに並びます"
+              />
+            ) : (
+              followThreads.map((post, index) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  onOpen={(p, t) => onOpenThread(p, index, t)}
+                  onTag={onTag}
+                  onNeedLogin={onLogin}
+                  guest={guest}
+                />
+              ))
+            )) : sortedThreads.length === 0 ? (
             <EmptyState icon="note" title="まだ投稿がありません" text="最初のセッションを始めましょう" action="セッションを始める" onAction={() => onNavigate('録音')} />
           ) : (
             sortedThreads.map((post, index) => (
