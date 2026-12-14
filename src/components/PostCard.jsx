@@ -15,6 +15,7 @@ const AVATAR_COLORS = [
 const JA = {
   Guitar: 'ギター', Bass: 'ベース', Drums: 'ドラム', Vocal: 'ボーカル',
   Piano: 'ピアノ', Violin: 'バイオリン', Flute: 'フルート', Trumpet: 'トランペット',
+  Shamisen: '三味線', Koto: '琴',
   キック: 'キック', スネア: 'スネア', ハイハット: 'ハイハット',
 }
 

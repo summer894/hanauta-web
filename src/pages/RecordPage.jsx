@@ -13,6 +13,10 @@ const INSTRUMENTS = [
   { id: 'kick',   emoji: '🥁', name: 'キック',     desc: 'Kick'    },
   { id: 'snare',  emoji: '🥁', name: 'スネア',     desc: 'Snare'   },
   { id: 'hihat',  emoji: '🥁', name: 'ハイハット', desc: 'Hi-hat'  },
+  { id: 'violin',   emoji: '🎻', name: 'バイオリン', desc: 'Violin'   },
+  { id: 'flute',    emoji: '🎶', name: 'フルート',   desc: 'Flute'    },
+  { id: 'shamisen', emoji: '🎵', name: '三味線',     desc: 'Shamisen' },
+  { id: 'koto',     emoji: '🎼', name: '琴',         desc: 'Koto'     },
 ]
 
 const NAVY   = '#27407f'
@@ -75,6 +79,10 @@ const INST_HINT = {
   kick:   { kind: 'rhythm', text: '「ドン」と低く、リズムよく声を出そう' },
   snare:  { kind: 'rhythm', text: '「タン」と鋭く、リズムよく声を出そう' },
   hihat:  { kind: 'rhythm', text: '「チッ」と軽く、細かいリズムで声を出そう' },
+  violin:   { kind: 'melody', text: 'ゆっくり、なめらかに歌うと、伸びやかに聞こえるよ' },
+  flute:    { kind: 'melody', text: '息を伸ばすように、「ふ〜」と、やわらかく歌おう' },
+  shamisen: { kind: 'melody', text: '一音ずつ、はっきり区切ると、弾むように聞こえるよ' },
+  koto:     { kind: 'melody', text: '音の高さがはっきりするように、ゆっくり歌おう' },
 }
 
 function TipsCard() {

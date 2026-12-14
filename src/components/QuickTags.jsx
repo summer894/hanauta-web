@@ -4,7 +4,7 @@ const NAVY = '#27407f'
 const SUB  = '#6b7fb8'
 const NUNITO = { fontFamily: "'Nunito', sans-serif" }
 
-const INSTRUMENTS = ['ギター', 'ベース', 'ピアノ', 'キック', 'スネア', 'ハイハット']
+const INSTRUMENTS = ['ギター', 'ベース', 'ピアノ', 'バイオリン', 'フルート', '三味線', '琴', 'キック', 'スネア', 'ハイハット']
 
 // 楽器名の表記ゆれ（日本語、英語、大文字小文字）を同じものとして扱う
 const INSTRUMENT_ALIASES = {
@@ -14,6 +14,10 @@ const INSTRUMENT_ALIASES = {
   'キック': ['キック', 'kick'],
   'スネア': ['スネア', 'snare'],
   'ハイハット': ['ハイハット', 'hihat', 'hi-hat'],
+  'バイオリン': ['バイオリン', 'ヴァイオリン', 'violin'],
+  'フルート': ['フルート', 'flute'],
+  '三味線': ['三味線', 'しゃみせん', 'shamisen'],
+  '琴': ['琴', 'こと', 'koto'],
 }
 
 export function matchesInstrument(threadInstrument, label) {

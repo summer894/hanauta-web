@@ -22,6 +22,10 @@ const INSTRUMENTS = [
   { id: 'kick',   name: 'キック' },
   { id: 'snare',  name: 'スネア' },
   { id: 'hihat',  name: 'ハイハット' },
+  { id: 'violin',   name: 'バイオリン' },
+  { id: 'flute',    name: 'フルート' },
+  { id: 'shamisen', name: '三味線' },
+  { id: 'koto',     name: '琴' },
 ]
 
 const NOTIF_ITEMS = [
