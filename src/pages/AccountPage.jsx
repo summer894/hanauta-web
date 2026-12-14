@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import UserAvatar, { SAMPLES, setAvatar, fileToAvatar } from '../components/UserAvatar'
 import PostCard from '../components/PostCard'
 import FollowList from '../components/FollowList'
-import { getThreads, getFollowInfo } from '../api'
+import { getThreads, getFollowInfo, getLikedThreads } from '../api'
 import LineIcon from '../components/LineIcon'
 
 const NAVY   = '#27407f'
@@ -34,7 +34,9 @@ function toPost(t) {
     instrument:  t.instrument || 'Guitar',
     title:       t.title,
     genre:       t.genre || 'Session',
-    likes:       t.like_count || 0,
+    likes:       Number(t.like_count) || 0,
+    liked:       !!t.liked,
+    commentCount: Number(t.comment_count) || 0,
     time:        timeAgo(t.created_at),
     wantedParts: t.wanted_parts ? t.wanted_parts.split(',') : ['参加者募集中'],
     partCount:   t.part_count || 0,
@@ -50,7 +52,7 @@ function toPost(t) {
 const MENU = [
   { key: 'mine',   icon: 'note',  label: '自分の投稿',        sub: '作成したセッション' },
   { key: 'joined', icon: 'mic',   label: '参加したセッション', sub: 'パートを投稿したもの' },
-  { key: 'likes',  icon: 'heart', label: 'いいねした投稿',     sub: 'お気に入りのパート', soon: true },
+  { key: 'likes',  icon: 'heart', label: 'いいねした投稿',     sub: 'ハートを押したセッション' },
   { key: 'config', icon: 'gear',  label: '設定',              sub: 'アカウント・通知' },
 ]
 
@@ -62,6 +64,8 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
   const [picking, setPicking] = useState(false)
   const [fi, setFi]           = useState({ followers: 0, following: 0 })
   const [followView, setFollowView] = useState(null) // null / 'followers' / 'following'
+  const [likedThreads, setLikedThreads] = useState([])
+  const [likedLoading, setLikedLoading] = useState(false)
 
   async function choose(v) {
     try { await setAvatar(user.name, v); setPicking(false) }
@@ -95,10 +99,25 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
     getFollowInfo(user.id).then(setFi).catch(() => {})
   }, [user.id, followView])
 
+  // いいねした投稿を、サーバーから読み込む（開くたびに、最新にする）
+  async function loadLiked() {
+    setLikedLoading(true)
+    try {
+      const data = await getLikedThreads()
+      setLikedThreads(data.threads || [])
+    } catch {
+      setLikedThreads([])
+    } finally {
+      setLikedLoading(false)
+    }
+  }
+
   function handleMenu(item) {
     if (item.soon) return
     if (item.key === 'config') { onOpenSettings && onOpenSettings(); return }
-    setOpen(open === item.key ? null : item.key)
+    const willOpen = open !== item.key
+    setOpen(willOpen ? item.key : null)
+    if (item.key === 'likes' && willOpen) loadLiked()
   }
 
   // フォロー一覧を開いているときは、一覧だけ出す（hooksより後ろに置く）
@@ -118,7 +137,7 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
       t.user_id !== user.id &&
       (t.participant_names || '').split(',').includes(user.name)
   )
-  const lists = { mine, joined }
+  const lists = { mine, joined, likes: likedThreads }
 
   const stats = [
     { label: '投稿',       value: loading ? '…' : mine.length },
@@ -224,7 +243,12 @@ export default function AccountPage({ user, onLogout, onOpenThread, onOpenSettin
 
               {isOpen && list && (
                 <div className="mt-2">
-                  {list.length === 0 ? (
+                  {item.key === 'likes' && likedLoading ? (
+                    <p className="rounded-2xl py-6 text-center text-xs"
+                      style={{ background: 'rgba(255,255,255,0.6)', color: SUB }}>
+                      読み込み中…
+                    </p>
+                  ) : list.length === 0 ? (
                     <p className="rounded-2xl py-6 text-center text-xs"
                       style={{ background: 'rgba(255,255,255,0.6)', color: SUB }}>
                       まだありません
